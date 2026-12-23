@@ -1,4 +1,10 @@
-import { BufferGeometry, Vector3 } from "three";
+import {
+  DataTexture,
+  RepeatWrapping,
+  LinearMipMapLinearFilter,
+  LinearFilter,
+} from "three";
+import { BufferGeometry, Vector3, Float32BufferAttribute } from "three";
 import type { Style } from "./collection";
 
 const { sin, cos, abs, PI } = Math;
@@ -9,10 +15,12 @@ function surface(
   cols: number,
   sample: (a: number, t: number) => Vector3,
 ) {
+  const uv: number[] = [];
   const points: Vector3[] = [],
     indices: number[] = [];
   for (let j = 0; j <= rows; j++) {
     for (let i = 0; i < cols; i++) {
+      uv.push(0.5 + 0.48 * sin((2 * PI * i) / cols), j / rows);
       points.push(sample((2 * PI * i) / cols, j / rows));
       if (j === rows) continue;
       const k = j * cols + i,
@@ -21,6 +29,7 @@ function surface(
     }
   }
   const mesh = new BufferGeometry().setFromPoints(points);
+  mesh.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   mesh.setIndex(indices);
   mesh.computeVertexNormals();
   return mesh;
@@ -45,7 +54,14 @@ export function bodyPoint(style: Style, a: number, t: number) {
     0.026 * sin(u * 14 + 2 * t) +
     0.016 * sin(25 * u - 1.6 * t) +
     0.008 * cos(39 * u + t * 4);
+  // Tension creases taper from the underarm toward the sternum.
+  const tension =
+    0.024 *
+    sin(42 * t + 10 * side) *
+    Math.exp(-((t - 0.4 + 0.22 * side) ** 2) * 105) *
+    side;
   const depth =
+    tension +
     (heavy ? 0.22 : 0.154) +
     folds * (0.45 + t) * (0.3 + side) +
     0.016 * sin(24 * t - 6 * side) * side;
@@ -90,6 +106,14 @@ export function pattern(style: Style) {
   }
   return {
     thread: new BufferGeometry().setFromPoints(thread),
+    poloWing: surface(12, 16, (a, t) => {
+      const width = 0.103 * (1 - 0.95 * t * t);
+      return new Vector3(
+        0.119 + 0.097 * t + width * sin(a),
+        1.108 - 0.31 * t + 0.055 * sin(a) * (1 - t),
+        0.165 + 0.043 * sin(PI * t) + 0.014 * cos(a),
+      );
+    }),
     torso: surface(36, 96, (a, t) => bodyPoint(style, a, t)),
     sleeve: surface(long ? 36 : 16, 32, sleevePoint),
     cuff: surface(4, 32, (a, t) =>
@@ -109,4 +133,25 @@ export function pattern(style: Style) {
       );
     }),
   };
+}
+
+// A small, shared mipmapped repeat keeps stitch contrast low at room scale.
+export function weave() {
+  const data = new Uint8Array(64 * 64 * 4);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const k = (64 * y + x) * 4;
+      const v =
+        232 + 12 * cos((x * PI) / 2) + 10 * sin(((y + (x % 4)) * PI) / 4);
+      data[k] = data[k + 1] = data[k + 2] = v;
+      data[k + 3] = 255;
+    }
+  const map = new DataTexture(data, 64, 64);
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.repeat.set(6, 9);
+  map.generateMipmaps = true;
+  map.minFilter = LinearMipMapLinearFilter;
+  map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
 }

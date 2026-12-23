@@ -13,7 +13,7 @@ npm run dev
 
 Open http://localhost:3000. Scroll, drag or swipe horizontally, use the left/right arrow keys or press the on-screen arrows. View index opens a grid. Select a colour to return to it in the room. Without WebGL 2 the grid remains available.
 
-The entrance plays on the first visit after a page load. Dragging and wheel input move continuously and snap to the nearest display. The system reduced-motion preference disables the entrance and parallax and switches the room to discrete steps.
+A skippable glass storefront opens on page load. Returning from the index bypasses it. Dragging and wheel input move continuously and snap to the nearest display. The system reduced-motion preference disables the entrance and parallax and switches the room to discrete steps.
 
 ## Checks
 

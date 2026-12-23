@@ -29,6 +29,7 @@ export default function Showroom() {
   const [mode, setMode] = useState<
     "checking" | "room" | "index" | "unsupported"
   >("checking");
+  const [storefront, showStorefront] = useState(false);
   const [phase, setPhase] = useState(0);
   const [entered, setEntered] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -78,6 +79,7 @@ export default function Showroom() {
   }
   const fail = () => {
     setTravel(false);
+    showStorefront(false);
     setMode("unsupported");
   };
 
@@ -86,6 +88,10 @@ export default function Showroom() {
       try {
         const gl = document.createElement("canvas").getContext("webgl2");
         gl?.getExtension("WEBGL_lose_context")?.loseContext();
+        showStorefront(
+          !!gl &&
+            !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        );
         setPhase(1);
         setMode(gl ? "room" : "unsupported");
       } catch {
@@ -97,6 +103,7 @@ export default function Showroom() {
 
   useEffect(() => {
     if (
+      storefront ||
       travel ||
       selected !== null ||
       bagOpen ||
@@ -111,11 +118,11 @@ export default function Showroom() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [mode, move, phase, selected, bagOpen, travel]);
+  }, [mode, move, phase, selected, bagOpen, travel, storefront]);
 
   return (
-    <main>
-      <header hidden={selected !== null || travel}>
+    <main className={room === 1 ? "evening" : ""}>
+      <header hidden={selected !== null || travel || storefront}>
         <strong>VORÉN</strong>
         <span className="hidden sm:block">
           Room 0{room + 1} / {collection.name}
@@ -195,10 +202,12 @@ export default function Showroom() {
         </section>
       ) : (
         <>
-          <div className="stage" inert={travel} ref={stage}>
+          <div className="stage" inert={travel || storefront} ref={stage}>
             {mode === "room" && (
               <SceneBoundary onError={fail}>
                 <Room
+                  storefront={storefront}
+                  finishEntrance={() => showStorefront(false)}
                   room={room}
                   enter={enter}
                   arrive={arrive}
@@ -239,7 +248,12 @@ export default function Showroom() {
               Entering {rooms[1 - room].name}
             </div>
           )}
-          {phase === 3 && selected === null && !travel && (
+          {phase === 3 && storefront && (
+            <button className="skip" onClick={() => showStorefront(false)}>
+              Skip entrance →
+            </button>
+          )}
+          {phase === 3 && !storefront && selected === null && !travel && (
             <footer>
               <button aria-label="Previous piece" onClick={() => move(-1)}>
                 ←

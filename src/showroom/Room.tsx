@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import Storefront from "./Storefront";
 import Garment from "./Garment";
-import { pattern } from "./textiles";
+import { pattern, weave } from "./textiles";
 import { Architecture, Display } from "./Architecture";
 import { type Group } from "three";
 import { gsap } from "gsap";
@@ -20,6 +21,8 @@ const angle = (2 * Math.PI) / bayCount;
 
 import { bindNavigation, useGallery } from "./navigation";
 type Inspection = {
+  storefront: boolean;
+  finishEntrance: () => void;
   room: number;
   travel: boolean;
   enter: () => void;
@@ -36,9 +39,12 @@ type Props = Inspection & {
   onReady: () => void;
   onError: () => void;
 };
+const walkEase = gsap.parseEase("power2.inOut");
 const ease = gsap.parseEase("power3.out");
 function Exhibits({
   stage,
+  storefront,
+  finishEntrance,
   room,
   travel,
   enter,
@@ -50,6 +56,7 @@ function Exhibits({
   intro,
   onReady,
 }: Inspection & Pick<Props, "stage" | "intro" | "onReady">) {
+  const fabric = useMemo(() => weave(), []);
   const patterns = useMemo(
     () => ({
       tee: pattern("tee"),
@@ -58,10 +65,14 @@ function Exhibits({
     }),
     [],
   );
+  const facade = useRef<Group>(null);
+  const leaves = useRef<Group>(null);
+  const bays = useRef<Group>(null);
   const panels = useRef<Group>(null);
   const ring = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const motion = useRef({
+    firstVisit: false,
     position: 0,
     zoom: 0,
     transit: 0,
@@ -101,7 +112,7 @@ function Exhibits({
 
   useLayoutEffect(() => {
     invalidate();
-  }, [invalidate, selected, travel]);
+  }, [invalidate, selected, travel, storefront]);
 
   useFrame(({ camera, size }, delta) => {
     if (!ring.current) return;
@@ -111,10 +122,12 @@ function Exhibits({
     const target = m.reduced ? Math.round(requested) : requested;
     if (!m.started) {
       m.started = true;
+      m.firstVisit = storefront;
       m.time = intro && !m.reduced ? 0 : 1;
       m.frame = requestAnimationFrame(() => onReady());
     }
-    if (m.reduced || target !== m.position) m.time = 1;
+    if (m.reduced || target !== m.position || (m.firstVisit && !storefront))
+      m.time = 1;
     // Exact critically damped spring. Preserve velocity when the wheel
     // changes direction or several arrow presses arrive in one frame.
     const distance = m.position - target;
@@ -137,7 +150,7 @@ function Exhibits({
     const blend = m.reduced ? 1 : 1 - Math.exp(-7 * dt);
     m.x += (x - m.x) * blend;
     m.y += (y - m.y) * blend;
-    const entrance = 1 - ease(m.time);
+    const entrance = m.firstVisit ? 0 : 1 - ease(m.time);
     const z = Math.min(4.5, Math.max(0, (3.05 * size.height) / size.width - 5));
     const goal = selected === null ? 0 : 1;
     m.zoom += (goal - m.zoom) * (m.reduced ? 1 : 1 - Math.exp(-8 * dt));
@@ -177,7 +190,29 @@ function Exhibits({
         requestAnimationFrame(arrive);
       } else invalidate();
     }
+    if (storefront && facade.current && leaves.current) {
+      const opening = ease(Math.min(1, Math.max(0, (m.time - 0.16) * 2.15)));
+      const walk = walkEase(Math.max(0, (m.time - 0.21) / 0.79));
+      // Position the threshold relative to the resting camera on tall screens.
+      const threshold = z - 0.75;
+      facade.current.position.z = threshold;
+      facade.current.scale.x = Math.min(1, (1.55 * size.width) / size.height);
+
+      leaves.current.children.forEach((leaf, i) => {
+        leaf.position.x = (i ? 1 : -1) * (0.725 + 1.6 * opening);
+      });
+      camera.position.z = threshold + 4.15 - 3.4 * walk;
+      facade.current.visible = walk < 0.89;
+      if (m.time === 1) finishEntrance();
+    }
     camera.updateMatrixWorld();
+    // On narrow displays only nearby bays can enter the frustum. Keep
+    // adjacent exhibits visible during a swipe, including across bay zero.
+    bays.current?.children.forEach((bay, i) => {
+      bay.visible =
+        (!storefront && size.width >= 720) ||
+        Math.cos(angle * (i - m.position)) > -0.3;
+    });
     ring.current.rotation.y = -angle * m.position + entrance * 0.38;
     if (
       m.zoom !== goal ||
@@ -186,66 +221,76 @@ function Exhibits({
       m.velocity !== 0 ||
       Math.abs(x - m.x) + Math.abs(y - m.y) > 0.0002
     ) {
-      m.time = Math.min(1, m.time + dt / 1.65);
+      m.time = Math.min(1, m.time + dt / (m.firstVisit ? 2.8 : 1.65));
       invalidate();
     }
   });
 
   return (
-    <group ref={ring}>
-      <Architecture night={room === 1} />
-      {room === 1 && (
-        <Suspense fallback={null}>
-          <AfterHours />
-        </Suspense>
-      )}
-      <group rotation-y={-angle}>
-        <Door panels={panels} destination={1 - room} enter={enter} />
-      </group>
-      {rooms[room].items.map((i, bay) => {
-        const piece = pieces[i];
-        return (
-          <group key={piece.shade} rotation-y={angle * bay}>
-            <group position={[0, 0, -5]}>
-              <Display rotation={selected === i ? rotation : 0} />
-              <group
-                rotation-y={selected === i ? rotation : 0}
-                onPointerOver={(e) => {
-                  e.stopPropagation();
-                  if (stage.current) stage.current.style.cursor = "pointer";
-                  e.eventObject.scale.setScalar(1.025);
-                  invalidate();
-                }}
-                onPointerOut={(e) => {
-                  if (stage.current) stage.current.style.cursor = "";
-                  e.eventObject.scale.setScalar(1);
-                  invalidate();
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (e.delta < 6) {
-                    e.eventObject.scale.setScalar(1);
-                    if (stage.current) stage.current.style.cursor = "";
-                    inspect(i);
-                  }
-                }}
-              >
-                <Garment
-                  style={piece.style}
-                  color={selected === i ? pieces[variant].color : piece.color}
-                  cut={patterns[piece.style]}
-                />
+    <>
+      {storefront && <Storefront frame={facade} leaves={leaves} />}
+      <group ref={ring}>
+        <Architecture night={room === 1} />
+        {room === 1 && (
+          <Suspense fallback={null}>
+            <AfterHours />
+          </Suspense>
+        )}
+        <group rotation-y={-angle}>
+          <Door panels={panels} destination={1 - room} enter={enter} />
+        </group>
+        <group ref={bays}>
+          {rooms[room].items.map((i, bay) => {
+            const piece = pieces[i];
+            return (
+              <group key={piece.shade} rotation-y={angle * bay}>
+                <group position={[0, 0, -5]}>
+                  <Display rotation={selected === i ? rotation : 0} />
+                  <group
+                    rotation-y={selected === i ? rotation : 0}
+                    onPointerOver={(e) => {
+                      e.stopPropagation();
+                      if (stage.current) stage.current.style.cursor = "pointer";
+                      e.eventObject.scale.setScalar(1.025);
+                      invalidate();
+                    }}
+                    onPointerOut={(e) => {
+                      if (stage.current) stage.current.style.cursor = "";
+                      e.eventObject.scale.setScalar(1);
+                      invalidate();
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (e.delta < 6) {
+                        e.eventObject.scale.setScalar(1);
+                        if (stage.current) stage.current.style.cursor = "";
+                        inspect(i);
+                      }
+                    }}
+                  >
+                    <Garment
+                      fabric={fabric}
+                      style={piece.style}
+                      color={
+                        selected === i ? pieces[variant].color : piece.color
+                      }
+                      cut={patterns[piece.style]}
+                    />
+                  </group>
+                </group>
               </group>
-            </group>
-          </group>
-        );
-      })}
-    </group>
+            );
+          })}
+        </group>
+      </group>
+    </>
   );
 }
 
 export default function Room({
   stage,
+  storefront,
+  finishEntrance,
   room,
   travel,
   enter,
@@ -262,7 +307,7 @@ export default function Room({
   return (
     <Canvas
       frameloop="demand"
-      dpr={[1, 1.5]}
+      dpr={[1, 1.35]}
       camera={{ position: [0, 0, 0], fov: 66 }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener(
@@ -288,6 +333,8 @@ export default function Room({
       <pointLight position={[1.75, 1.7, -4.1]} intensity={10} color="#fff4df" />
       <Exhibits
         key={room}
+        storefront={storefront}
+        finishEntrance={finishEntrance}
         room={room}
         travel={travel}
         enter={enter}

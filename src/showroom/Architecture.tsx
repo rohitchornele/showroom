@@ -34,11 +34,18 @@ function finish(wall: boolean) {
     // stays aligned through turns without a moving shadow camera.
     ctx.save();
     ctx.filter = "blur(34px)";
-    ctx.fillStyle = "#46220f55";
+    ctx.fillStyle = "#39221769";
     ctx.translate(531, 322);
     ctx.scale(3.1, 4.3);
     ctx.fill(new Path2D(outline.tee));
     ctx.restore();
+    for (const x of [270, 754]) {
+      const pool = ctx.createRadialGradient(x, 120, 2, x, 210, 280);
+      pool.addColorStop(0, "#fff7dcac");
+      pool.addColorStop(1, "#fff7dc00");
+      ctx.fillStyle = pool;
+      ctx.fillRect(0, 0, 1024, 600);
+    }
     for (const x of [0, 864]) {
       ctx.shadowColor = "#26170aaa";
       ctx.shadowBlur = 42;
@@ -52,6 +59,10 @@ function finish(wall: boolean) {
         slat.addColorStop(1, "#482915");
         ctx.fillStyle = slat;
         ctx.fillRect(i, 0, 14, 1024);
+        ctx.fillStyle = "#41230e23";
+        for (let k = 1; k < 12; k += 3) {
+          ctx.fillRect(i + k, 0, 0.9, 1024);
+        }
       }
     }
   } else {

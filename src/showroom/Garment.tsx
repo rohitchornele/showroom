@@ -1,12 +1,18 @@
-import { DoubleSide, Color } from "three";
+import { DoubleSide, Color, type Texture } from "three";
 import type { Style } from "./collection";
 import type { pattern } from "./textiles";
 
-type Props = { style: Style; color: string; cut: ReturnType<typeof pattern> };
-export default function Garment({ style, color, cut }: Props) {
+type Props = {
+  fabric: Texture;
+  style: Style;
+  color: string;
+  cut: ReturnType<typeof pattern>;
+};
+export default function Garment({ fabric, style, color, cut }: Props) {
   const trim = new Color(color).multiplyScalar(0.58);
   const cloth = (
     <meshStandardMaterial
+      map={fabric}
       color={color}
       side={DoubleSide}
       roughness={style === "jacket" ? 0.58 : 0.94}
@@ -25,12 +31,7 @@ export default function Garment({ style, color, cut }: Props) {
         <group key={side} scale-x={side}>
           <mesh geometry={cut.sleeve}>{cloth}</mesh>
           <mesh geometry={cut.cuff}>{rib}</mesh>
-          {style === "polo" && (
-            <mesh position={[0.132, 0.968, 0.182]} rotation-z={-0.52}>
-              <boxGeometry args={[0.16, 0.277, 0.026]} />
-              {rib}
-            </mesh>
-          )}
+          {style === "polo" && <mesh geometry={cut.poloWing}>{rib}</mesh>}
           {style === "jacket" && (
             <mesh position={[0.397, -0.27, 0.196]} rotation-z={-0.54}>
               <boxGeometry args={[0.044, 0.315, 0.024]} />
@@ -65,7 +66,7 @@ export default function Garment({ style, color, cut }: Props) {
           ))}
         </group>
       )}
-      <mesh position={[0.306, 0.54, 0.215]}>
+      <mesh position={[0.306, 0.54, style === "jacket" ? 0.217 : 0.151]}>
         <boxGeometry args={[0.114, 0.031, 0.009]} />
         <meshStandardMaterial color="#d3ae76" />
       </mesh>
