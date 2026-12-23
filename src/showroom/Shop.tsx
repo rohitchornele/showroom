@@ -1,67 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { outline, pieces, roomOf, rooms } from "./collection";
 
-const details = {
-  tee: [
-    1490,
-    "Relaxed crew neck with short sleeves and a double-stitched hem.",
-  ],
-  polo: [2190, "Folded collar, three-button placket and contrast cuffs."],
-  jacket: [
-    3990,
-    "Zip front, stand collar and angled pockets with ribbed trim.",
-  ],
-} as const;
-const sizes = ["S", "M", "L", "XL", "XXL"];
-const money = (n: number) => "₹" + n.toLocaleString("en-IN");
-const price = (i: number) => details[pieces[i].style][0];
-type Line = { shade: string; size: string; qty: number };
-const storageKey = "voren.bag.v1";
-export function useBag() {
-  const [lines, setLines] = useState<Line[]>([]);
-  const [temporary, setTemporary] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      try {
-        const value = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
-        if (Array.isArray(value))
-          setLines(
-            value.filter(
-              (l) =>
-                l &&
-                pieces.some((p) => p.shade === l.shade) &&
-                sizes.includes(l.size) &&
-                Number.isSafeInteger(l.qty) &&
-                l.qty > 0,
-            ),
-          );
-      } catch {
-        setTemporary(true);
-      }
-    });
-    return () => cancelAnimationFrame(id);
-  }, []);
-  function change(shade: string, size: string, by: number) {
-    const match = (line: Line) => line.shade === shade && line.size === size;
-    const next = (
-      lines.some(match)
-        ? lines.map((l) => (match(l) ? { ...l, qty: l.qty + by } : l))
-        : [...lines, { shade, size, qty: by }]
-    ).filter((l) => l.qty > 0);
-    setLines(next);
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      setTemporary(true);
-    }
-  }
-  return {
-    lines,
-    change,
-    temporary,
-    count: lines.reduce((n, l) => n + l.qty, 0),
-  };
-}
+import Link from "next/link";
+import { Save, FitGuide, useBag } from "./Shopping";
+import { money, price, sizes, details, productPath } from "./pricing";
 type Bag = ReturnType<typeof useBag>;
 function Sheet({
   children,
@@ -93,11 +35,7 @@ function Sheet({
   );
 }
 export function BagPanel({ bag, close }: { bag: Bag; close: () => void }) {
-  const total = bag.lines.reduce(
-    (sum, line) =>
-      sum + line.qty * price(pieces.findIndex((p) => p.shade === line.shade)),
-    0,
-  );
+  const total = bag.total;
   return (
     <Sheet close={close}>
       <section className="panel">
@@ -151,7 +89,9 @@ export function BagPanel({ bag, close }: { bag: Bag; close: () => void }) {
         {bag.count > 0 && (
           <>
             <b>Subtotal · {money(total)}</b>
-            <p>Sample prices. Checkout is unavailable.</p>
+            <Link className="text-link" href="/cart">
+              View bag &amp; checkout
+            </Link>
           </>
         )}
         <button className="buy" onClick={close}>
@@ -230,7 +170,13 @@ export function Product({
         </button>
         <small>{rooms[roomOf(variant)].name}</small>
         <h2 id="sheetTitle">{piece.name}</h2>
-        <b>{money(price(variant))}</b>
+        <div className="inline-actions">
+          <b>{money(price(variant))}</b>
+          <Save shade={piece.shade} />
+          <Link className="text-link" href={productPath(variant)}>
+            Product page
+          </Link>
+        </div>
         <p>{details[piece.style][1]}</p>
         <fieldset>
           <legend>Colour · {piece.shade}</legend>
@@ -261,6 +207,7 @@ export function Product({
             </button>
           ))}
         </fieldset>
+        <FitGuide />
         <button className="buy" disabled={!size} onClick={() => add(size)}>
           {size ? "Add to bag" : "Select a size"}
         </button>

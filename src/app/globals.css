@@ -404,3 +404,48 @@ footer h1,
     padding: 0 16px;
   }
 }
+.to-shop {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 0 8px;
+}
+.to-shop:hover,
+.text-link,
+.save-item,
+.fit summary {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.inline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fit summary {
+  cursor: pointer;
+}
+.fit table {
+  width: 100%;
+  font-size: 12px;
+  text-align: center;
+}
+.fit p {
+  font-size: 13px;
+  padding: 10px 0;
+}
+@media (max-width: 415px) {
+  .to-shop {
+    padding: 0 3px;
+    font-size: 10px;
+  }
+  header nav button {
+    padding: 0 5px;
+    letter-spacing: 0;
+  }
+}

@@ -1,6 +1,8 @@
 "use client";
 
-import { BagPanel, Product, useBag } from "./Shop";
+import Link from "next/link";
+import { useBag } from "./Shopping";
+import { BagPanel, Product } from "./Shop";
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { useGallery } from "./navigation";
@@ -128,6 +130,9 @@ export default function Showroom() {
           Room 0{room + 1} / {collection.name}
         </span>
         <nav>
+          <Link className="to-shop" href="/shop">
+            Shop
+          </Link>
           <button
             disabled={!browsing && phase !== 3}
             onClick={enter}

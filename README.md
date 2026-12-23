@@ -39,3 +39,9 @@ Click a garment or use Inspect piece. Drag horizontally or use the rotate button
 Essentials and After Hours each have six colourways and one connecting doorway. From the first display, move left to find the door. Click it, press Enter room or use the room shortcut in the header. The shortcut switches collections directly in the index and fallback views. The bag is shared across rooms.
 
 Only the active room mounts its exhibits. The evening light installation loads on demand. Reduced motion skips the entrance and door animation.
+
+## Shop and account previews
+
+Open /shop to browse all 12 colourways, filter by room and category, search by name or shade and sort by price. Each shade has a dedicated URL such as /shop/ink. Prices and the size guide are illustrative. /wishlist shares saved pieces with the showroom via the local key `voren.saved.v1`.
+
+The /cart and /checkout routes share the showroom bag. Standard delivery is free in this demo and express adds ₹150. Order review uses a read-only example address. /account previews sign in, registration and password reset with read-only examples. These screens send no credentials, take no payment and create no orders.
