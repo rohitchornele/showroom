@@ -1,9 +1,9 @@
 import { Canvas, useThree } from "@react-three/fiber";
-import { ContactShadows } from "@react-three/drei";
+import { cotton } from "./textiles";
 import { Architecture, Display } from "./Architecture";
 import { Shape, Vector2, type Group } from "three";
 import { gsap } from "gsap";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { outline, pieces } from "./collection";
 
 const shape = new Shape(
@@ -12,6 +12,7 @@ const shape = new Shape(
 const angle = (2 * Math.PI) / pieces.length;
 
 function Exhibits({ step }: { step: number }) {
+  const fabric = useMemo(() => cotton(), []);
   const ring = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const aspect = useThree((s) => s.size.width / s.size.height);
@@ -39,6 +40,7 @@ function Exhibits({ step }: { step: number }) {
 
   return (
     <group ref={ring}>
+      <Architecture />
       {pieces.map((piece, i) => (
         <group key={piece.shade} rotation-y={angle * i}>
           <group position={[0, 0, -5]}>
@@ -55,7 +57,13 @@ function Exhibits({ step }: { step: number }) {
                   },
                 ]}
               />
-              <meshStandardMaterial color={piece.color} roughness={0.94} />
+              <meshStandardMaterial
+                color={piece.color}
+                map={fabric}
+                bumpMap={fabric}
+                bumpScale={0.012}
+                roughness={0.86}
+              />
             </mesh>
             <mesh position={[0.36, 0.55, 0.14]}>
               <boxGeometry args={[0.15, 0.038, 0.01]} />
@@ -81,7 +89,7 @@ export default function Room({
     <Canvas
       frameloop="demand"
       dpr={[1, 1.5]}
-      camera={{ position: [0, 0, 0], fov: 63 }}
+      camera={{ position: [0, 0, 0], fov: 66 }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener(
           "webglcontextlost",
@@ -97,18 +105,14 @@ export default function Room({
       }}
     >
       <color attach="background" args={["#ede5d9"]} />
-      <hemisphereLight intensity={1.8} color="#fff9ed" groundColor="#c9ae90" />
-      <pointLight position={[-2, 3, -2.7]} intensity={32} color="#fff1df" />
-      <Architecture />
-      <Exhibits step={step} />
-      <ContactShadows
-        position={[0, -2.24, 0]}
-        scale={14}
-        far={1.4}
-        blur={2}
-        opacity={0.8}
-        frames={1}
+      <hemisphereLight intensity={1.65} color="#fff8ee" groundColor="#dec6ae" />
+      <pointLight
+        position={[-1.8, 2.1, -2.85]}
+        intensity={31}
+        color="#fff1dd"
       />
+      <pointLight position={[1.75, 1.7, -4.1]} intensity={10} color="#fff4df" />
+      <Exhibits step={step} />
     </Canvas>
   );
 }

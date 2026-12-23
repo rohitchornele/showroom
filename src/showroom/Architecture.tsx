@@ -7,7 +7,9 @@ import {
   CatmullRomCurve3,
   Vector3,
 } from "three";
-import { pieces } from "./collection";
+import { MeshReflectorMaterial } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
+import { pieces, outline } from "./collection";
 
 // Paint one repeating bay. Baking the cove lighting and fluting into the
 // plaster avoids a separate shadow map and point light for every display.
@@ -28,6 +30,16 @@ function finish(wall: boolean) {
     wash.addColorStop(1, "#fff8e000");
     ctx.fillStyle = wash;
     ctx.fillRect(0, 0, 1024, 1024);
+    // The garments and walls travel together. A soft projected silhouette
+    // stays aligned through turns without a moving shadow camera.
+    ctx.save();
+    ctx.filter = "blur(34px)";
+    ctx.fillStyle = "#46220f55";
+    ctx.beginPath();
+    for (const [x, y] of outline) ctx.lineTo(531 + x * 3.1, 342 + y * 4.3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
     for (const x of [0, 864]) {
       ctx.shadowColor = "#26170aaa";
       ctx.shadowBlur = 42;
@@ -44,6 +56,11 @@ function finish(wall: boolean) {
       }
     }
   } else {
+    for (let row = 0; row < 1024; row++) {
+      const line = Math.sin(row * 0.056) + 0.45 * Math.sin(row * 0.15);
+      ctx.fillStyle = line > 0 ? "#fffbef0a" : "#55351508";
+      ctx.fillRect(0, row, 1024, 1);
+    }
     ctx.strokeStyle = "#887762";
     ctx.lineWidth = 3;
     ctx.strokeRect(0, 0, 1024, 1024);
@@ -66,6 +83,9 @@ function finish(wall: boolean) {
 }
 
 export function Architecture() {
+  const reflections = useThree(
+    (s) => s.size.width >= 800 && s.gl.extensions.has("EXT_color_buffer_float"),
+  );
   const wall = useMemo(() => finish(true), []);
   const floor = useMemo(() => finish(false), []);
   return (
@@ -76,7 +96,19 @@ export function Architecture() {
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={-2.25}>
         <planeGeometry args={[14, 14]} />
-        <meshStandardMaterial map={floor} roughness={0.48} />
+        {reflections ? (
+          <MeshReflectorMaterial
+            map={floor}
+            resolution={256}
+            blur={[64, 32]}
+            mixBlur={1}
+            mixStrength={0.65}
+            mirror={0.22}
+            roughness={0.58}
+          />
+        ) : (
+          <meshStandardMaterial map={floor} roughness={0.58} />
+        )}
       </mesh>
       <mesh rotation-x={Math.PI / 2} position-y={2.25}>
         <circleGeometry args={[6.26, 128]} />
@@ -128,12 +160,28 @@ const hook = new CatmullRomCurve3(
     [0, 1.08],
   ].map(([x, y]) => new Vector3(x, y, 0)),
 );
+// Radial contact shadows move with the plinths and stay visible in reflections.
+const shadow = `
+varying vec2 vUv;
+void main(){
+ float radius=length(vUv-.5)*2.;
+ gl_FragColor=vec4(.09,.045,.018,.68*(1.-smoothstep(.76,1.,radius)));
+}`;
 export function Display() {
   return (
     <>
+      <mesh position-y={-2.243} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[4.5, 4.5]} />
+        <shaderMaterial
+          transparent
+          depthWrite={false}
+          fragmentShader={shadow}
+          vertexShader="varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}"
+        />
+      </mesh>
       <mesh position-y={-2.1}>
         <cylinderGeometry args={[1.76, 1.76, 0.3, 96]} />
-        <meshStandardMaterial color="#bda58b" />
+        <meshStandardMaterial color="#c9b295" roughness={0.46} />
       </mesh>
       <mesh position-y={-2.19}>
         <cylinderGeometry args={[1.77, 1.77, 0.08, 96]} />
@@ -145,7 +193,11 @@ export function Display() {
       </mesh>
       <mesh>
         <tubeGeometry args={[rail, 80, 0.031, 10, false]} />
-        <meshStandardMaterial color="#97662f" metalness={0.38} />
+        <meshStandardMaterial
+          color="#c49652"
+          metalness={0.55}
+          roughness={0.28}
+        />
       </mesh>
       <mesh>
         <tubeGeometry args={[hook, 32, 0.016, 8, false]} />
