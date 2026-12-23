@@ -1,6 +1,6 @@
 # Showroom
 
-VORÉN is a working name. Three procedural garment patterns (tee, polo and flight jacket) share geometry across six colourways. The drape is modelled, with no runtime cloth simulation. This is a frontend prototype with no checkout, backend or credentials.
+VORÉN is a working name. Three procedural garment patterns (tee, polo and flight jacket) share geometry across six colourways. The drape is modelled, with no runtime cloth simulation. This frontend prototype uses sample INR prices and sizes, with no checkout or backend. The bag is stored in this browser only.
 
 ## Local development
 
@@ -29,3 +29,7 @@ Run npm run lint, npm run typecheck and npm run build. Use npm start after a suc
 - src/showroom/collection.ts contains the sample inventory and shared geometry.
 
 For a smoke test, check wraparound in both directions, keyboard and swipe input, selection via the index, reduced motion and a browser with WebGL disabled.
+
+## Product inspection
+
+Click a garment or use Inspect piece. Drag horizontally or use the rotate buttons to see the back. Choose a colour and size, then add to bag. Escape closes either panel. The bag groups matching colours and sizes, supports quantity changes and persists under the local storage key `voren.bag.v1`. Clear the bag by removing each line. With WebGL disabled, select an index card for the flat preview and the same bag controls.

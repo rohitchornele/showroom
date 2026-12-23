@@ -43,7 +43,7 @@ export function bindNavigation(
     if (!e.isPrimary || e.button !== 0) return;
     window.clearTimeout(timer);
     drag = { id: e.pointerId, x: e.clientX, origin: target() };
-    stage.setPointerCapture(e.pointerId);
+    if (e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
   }
   function reset() {
     hover.x = hover.y = 0;

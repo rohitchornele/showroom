@@ -166,7 +166,7 @@ void main(){
  float radius=length(vUv-.5)*2.;
  gl_FragColor=vec4(.09,.045,.018,.68*(1.-smoothstep(.76,1.,radius)));
 }`;
-export function Display() {
+export function Display({ rotation }: { rotation: number }) {
   return (
     <>
       <mesh position-y={-2.243} rotation-x={-Math.PI / 2}>
@@ -204,10 +204,15 @@ export function Display() {
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side}>
-          <mesh position={[side * 0.285, 1.028, 0]} rotation-z={-side * 0.253}>
-            <boxGeometry args={[0.61, 0.064, 0.066]} />
-            <meshStandardMaterial color="#654028" />
-          </mesh>
+          <group rotation-y={rotation}>
+            <mesh
+              position={[side * 0.285, 1.028, 0]}
+              rotation-z={-side * 0.253}
+            >
+              <boxGeometry args={[0.61, 0.064, 0.066]} />
+              <meshStandardMaterial color="#654028" />
+            </mesh>
+          </group>
           <mesh position={[side * 1.05, 2.21, 0.48]}>
             <cylinderGeometry args={[0.14, 0.14, 0.08, 32]} />
             <meshBasicMaterial color="#352820" />

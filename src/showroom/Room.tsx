@@ -10,7 +10,13 @@ import { pieces } from "./collection";
 const angle = (2 * Math.PI) / pieces.length;
 
 import { bindNavigation, useGallery } from "./navigation";
-type Props = {
+type Inspection = {
+  selected: number | null;
+  variant: number;
+  rotation: number;
+  inspect: (i: number) => void;
+};
+type Props = Inspection & {
   stage: RefObject<HTMLDivElement | null>;
   intro: boolean;
   onCreated: () => void;
@@ -20,9 +26,13 @@ type Props = {
 const ease = gsap.parseEase("power3.out");
 function Exhibits({
   stage,
+  selected,
+  variant,
+  rotation,
+  inspect,
   intro,
   onReady,
-}: Pick<Props, "stage" | "intro" | "onReady">) {
+}: Inspection & Pick<Props, "stage" | "intro" | "onReady">) {
   const patterns = useMemo(
     () => ({
       tee: pattern("tee"),
@@ -35,6 +45,7 @@ function Exhibits({
   const invalidate = useThree((s) => s.invalidate);
   const motion = useRef({
     position: 0,
+    zoom: 0,
     velocity: 0,
     x: 0,
     y: 0,
@@ -68,6 +79,10 @@ function Exhibits({
       m.started = false;
     };
   }, [invalidate, stage]);
+
+  useLayoutEffect(() => {
+    invalidate();
+  }, [invalidate, selected]);
 
   useFrame(({ camera, size }, delta) => {
     if (!ring.current) return;
@@ -105,14 +120,33 @@ function Exhibits({
     m.y += (y - m.y) * blend;
     const entrance = 1 - ease(m.time);
     const z = Math.min(4.5, Math.max(0, (3.05 * size.height) / size.width - 5));
+    const goal = selected === null ? 0 : 1;
+    m.zoom += (goal - m.zoom) * (m.reduced ? 1 : 1 - Math.exp(-8 * dt));
+    if (Math.abs(goal - m.zoom) < 0.001) m.zoom = goal;
+    const portrait = size.width < 720 && size.height > 500;
+    const panel = portrait ? 0 : Math.min(400, size.width * 0.43);
+    const distanceToPiece = Math.max(
+      portrait ? 4.5 : 2.36,
+      (2.1 * size.height) / (size.width - panel),
+    );
+    const halfHeight = distanceToPiece * Math.tan((33 * Math.PI) / 180);
     camera.position.set(
       m.x,
       m.y + entrance * 0.44,
       Math.min(4.7, z + entrance * 1.65),
     );
     camera.lookAt(0, 0, -3.2);
+    camera.rotation.x *= 1 - m.zoom;
+    camera.rotation.y *= 1 - m.zoom;
+    camera.position.x +=
+      ((halfHeight * panel) / size.height - camera.position.x) * m.zoom;
+    camera.position.y +=
+      (0.16 - (portrait ? halfHeight * 0.5 : 0) - camera.position.y) * m.zoom;
+    camera.position.z += (distanceToPiece - 5 - camera.position.z) * m.zoom;
+    camera.updateMatrixWorld();
     ring.current.rotation.y = -angle * m.position + entrance * 0.38;
     if (
+      m.zoom !== goal ||
       m.time < 1 ||
       m.position !== target ||
       m.velocity !== 0 ||
@@ -129,12 +163,35 @@ function Exhibits({
       {pieces.map((piece, i) => (
         <group key={piece.shade} rotation-y={angle * i}>
           <group position={[0, 0, -5]}>
-            <Display />
-            <Garment
-              style={piece.style}
-              color={piece.color}
-              cut={patterns[piece.style]}
-            />
+            <Display rotation={selected === i ? rotation : 0} />
+            <group
+              rotation-y={selected === i ? rotation : 0}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                if (stage.current) stage.current.style.cursor = "pointer";
+                e.eventObject.scale.setScalar(1.025);
+                invalidate();
+              }}
+              onPointerOut={(e) => {
+                if (stage.current) stage.current.style.cursor = "";
+                e.eventObject.scale.setScalar(1);
+                invalidate();
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.delta < 6) {
+                  e.eventObject.scale.setScalar(1);
+                  if (stage.current) stage.current.style.cursor = "";
+                  inspect(i);
+                }
+              }}
+            >
+              <Garment
+                style={piece.style}
+                color={selected === i ? pieces[variant].color : piece.color}
+                cut={patterns[piece.style]}
+              />
+            </group>
           </group>
         </group>
       ))}
@@ -144,6 +201,10 @@ function Exhibits({
 
 export default function Room({
   stage,
+  selected,
+  variant,
+  rotation,
+  inspect,
   intro,
   onCreated,
   onReady,
@@ -176,7 +237,15 @@ export default function Room({
         color="#fff1dd"
       />
       <pointLight position={[1.75, 1.7, -4.1]} intensity={10} color="#fff4df" />
-      <Exhibits stage={stage} intro={intro} onReady={onReady} />
+      <Exhibits
+        selected={selected}
+        variant={variant}
+        rotation={rotation}
+        inspect={inspect}
+        stage={stage}
+        intro={intro}
+        onReady={onReady}
+      />
     </Canvas>
   );
 }

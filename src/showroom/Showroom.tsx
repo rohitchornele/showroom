@@ -1,5 +1,6 @@
 "use client";
 
+import { BagPanel, Product, useBag } from "./Shop";
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { useGallery } from "./navigation";
@@ -35,6 +36,20 @@ export default function Showroom() {
   const index = ((step % count) + count) % count;
   const piece = pieces[index];
   const browsing = mode === "index" || mode === "unsupported";
+  const bag = useBag();
+  const [bagOpen, showBag] = useState(false);
+  const [selected, select] = useState<number | null>(null);
+  const [variant, choose] = useState(0);
+  const [rotation, rotate] = useState(0);
+  function inspect(i: number) {
+    if (!browsing)
+      useGallery.setState({
+        target: i + Math.round((step - i) / count) * count,
+      });
+    select(i);
+    choose(i);
+    rotate(0);
+  }
   const fail = () => setMode("unsupported");
 
   useEffect(() => {
@@ -52,7 +67,7 @@ export default function Showroom() {
   }, []);
 
   useEffect(() => {
-    if (mode !== "room" || phase !== 3) return;
+    if (selected !== null || bagOpen || mode !== "room" || phase !== 3) return;
     function key(e: KeyboardEvent) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       if (e.key === "ArrowRight") move(1);
@@ -60,24 +75,27 @@ export default function Showroom() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [mode, move, phase]);
+  }, [mode, move, phase, selected, bagOpen]);
 
   return (
     <main>
-      <header>
+      <header hidden={selected !== null}>
         <strong>VORÉN</strong>
         <span className="hidden sm:block">Collection 01 / Essentials</span>
-        {mode !== "unsupported" && (
-          <button
-            onClick={() => {
-              setPhase(1);
-              useGallery.setState({ target: step });
-              setMode(browsing ? "room" : "index");
-            }}
-          >
-            {browsing ? "Showroom" : "View index"}
-          </button>
-        )}
+        <nav>
+          <button onClick={() => showBag(true)}>Bag ({bag.count})</button>
+          {mode !== "unsupported" && (
+            <button
+              onClick={() => {
+                setPhase(1);
+                useGallery.setState({ target: step });
+                setMode(browsing ? "room" : "index");
+              }}
+            >
+              {browsing ? "Showroom" : "View index"}
+            </button>
+          )}
+        </nav>
       </header>
       {browsing ? (
         <section className="catalog">
@@ -112,7 +130,7 @@ export default function Showroom() {
               return (
                 <li key={p.shade}>
                   {mode === "unsupported" ? (
-                    card
+                    <button onClick={() => inspect(i)}>{card}</button>
                   ) : (
                     <button
                       onClick={() => {
@@ -135,6 +153,10 @@ export default function Showroom() {
               <SceneBoundary onError={fail}>
                 <Room
                   stage={stage}
+                  selected={selected}
+                  variant={variant}
+                  rotation={rotation}
+                  inspect={inspect}
                   intro={!entered}
                   onCreated={() => setPhase(2)}
                   onReady={() => {
@@ -161,7 +183,7 @@ export default function Showroom() {
               </div>
             )}
           </div>
-          {phase === 3 && (
+          {phase === 3 && selected === null && (
             <footer>
               <button aria-label="Previous piece" onClick={() => move(-1)}>
                 ←
@@ -171,6 +193,9 @@ export default function Showroom() {
                   0{index + 1} / 0{count} &nbsp; · &nbsp; {piece.shade}
                 </small>
                 <h1>{piece.name}</h1>
+                <button className="inspect" onClick={() => inspect(index)}>
+                  Inspect piece
+                </button>
               </div>
               <button aria-label="Next piece" onClick={() => move(1)}>
                 →
@@ -179,6 +204,21 @@ export default function Showroom() {
           )}
         </>
       )}
+      {selected !== null && (
+        <Product
+          flat={browsing}
+          variant={variant}
+          choose={choose}
+          rotate={(by) => rotate((prev) => prev + by)}
+          close={() => select(null)}
+          add={(size) => {
+            bag.change(pieces[variant].shade, size, 1);
+            select(null);
+            showBag(true);
+          }}
+        />
+      )}
+      {bagOpen && <BagPanel bag={bag} close={() => showBag(false)} />}
     </main>
   );
 }
