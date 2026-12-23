@@ -35,10 +35,9 @@ function finish(wall: boolean) {
     ctx.save();
     ctx.filter = "blur(34px)";
     ctx.fillStyle = "#46220f55";
-    ctx.beginPath();
-    for (const [x, y] of outline) ctx.lineTo(531 + x * 3.1, 342 + y * 4.3);
-    ctx.closePath();
-    ctx.fill();
+    ctx.translate(531, 322);
+    ctx.scale(3.1, 4.3);
+    ctx.fill(new Path2D(outline.tee));
     ctx.restore();
     for (const x of [0, 864]) {
       ctx.shadowColor = "#26170aaa";
@@ -201,15 +200,12 @@ export function Display() {
       </mesh>
       <mesh>
         <tubeGeometry args={[hook, 32, 0.016, 8, false]} />
-        <meshStandardMaterial color="#593615" />
+        <meshStandardMaterial color="#bf9861" metalness={0.5} roughness={0.3} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side}>
-          <mesh
-            position={[side * 0.29, 1.035, -0.06]}
-            rotation-z={-side * 0.32}
-          >
-            <boxGeometry args={[0.65, 0.09, 0.07]} />
+          <mesh position={[side * 0.285, 1.028, 0]} rotation-z={-side * 0.253}>
+            <boxGeometry args={[0.61, 0.064, 0.066]} />
             <meshStandardMaterial color="#654028" />
           </mesh>
           <mesh position={[side * 1.05, 2.21, 0.48]}>

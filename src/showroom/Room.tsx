@@ -1,14 +1,12 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { cotton } from "./textiles";
+import Garment from "./Garment";
+import { pattern } from "./textiles";
 import { Architecture, Display } from "./Architecture";
-import { Shape, Vector2, type Group } from "three";
+import { type Group } from "three";
 import { gsap } from "gsap";
 import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { outline, pieces } from "./collection";
+import { pieces } from "./collection";
 
-const shape = new Shape(
-  outline.map(([x, y]) => new Vector2(x / 55, (47 - y) / 55)),
-);
 const angle = (2 * Math.PI) / pieces.length;
 
 import { bindNavigation, useGallery } from "./navigation";
@@ -25,7 +23,14 @@ function Exhibits({
   intro,
   onReady,
 }: Pick<Props, "stage" | "intro" | "onReady">) {
-  const fabric = useMemo(() => cotton(), []);
+  const patterns = useMemo(
+    () => ({
+      tee: pattern("tee"),
+      polo: pattern("polo"),
+      jacket: pattern("jacket"),
+    }),
+    [],
+  );
   const ring = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const motion = useRef({
@@ -125,30 +130,11 @@ function Exhibits({
         <group key={piece.shade} rotation-y={angle * i}>
           <group position={[0, 0, -5]}>
             <Display />
-            <mesh position={[0, 0.23, 0]}>
-              <extrudeGeometry
-                args={[
-                  shape,
-                  {
-                    depth: 0.085,
-                    bevelThickness: 0.045,
-                    bevelSize: 0.03,
-                    bevelSegments: 4,
-                  },
-                ]}
-              />
-              <meshStandardMaterial
-                color={piece.color}
-                map={fabric}
-                bumpMap={fabric}
-                bumpScale={0.012}
-                roughness={0.86}
-              />
-            </mesh>
-            <mesh position={[0.36, 0.55, 0.14]}>
-              <boxGeometry args={[0.15, 0.038, 0.01]} />
-              <meshBasicMaterial color="#d8ad74" />
-            </mesh>
+            <Garment
+              style={piece.style}
+              color={piece.color}
+              cut={patterns[piece.style]}
+            />
           </group>
         </group>
       ))}

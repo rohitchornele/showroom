@@ -1,6 +1,6 @@
 # Showroom
 
-VORÉN is a working name. The six sample colours use a procedural shirt silhouette. This is a frontend prototype with no checkout, backend or credentials.
+VORÉN is a working name. Three procedural garment patterns (tee, polo and flight jacket) share geometry across six colourways. The drape is modelled, with no runtime cloth simulation. This is a frontend prototype with no checkout, backend or credentials.
 
 ## Local development
 

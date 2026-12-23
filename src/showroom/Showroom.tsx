@@ -90,7 +90,21 @@ export default function Showroom() {
               const card = (
                 <>
                   <svg viewBox="-90 -25 180 145" aria-hidden="true">
-                    <polygon points={outline.join(" ")} fill={p.color} />
+                    <path d={outline[p.style]} fill={p.color} />
+                    {p.style === "polo" && (
+                      <path
+                        d="M-15 -4 L-21 15 -9 21 0 12 9 21 21 15 15 -4 0 10Z"
+                        fill="#0003"
+                      />
+                    )}
+                    {p.style === "jacket" && (
+                      <path
+                        d="M0 5V92 M-24 80l6 -14 M24 80l-6 -14"
+                        stroke="#bca77b"
+                        strokeWidth="2"
+                      />
+                    )}
+                    <path d="M14 28h7" stroke="#cea968" strokeWidth="2" />
                   </svg>
                   {p.name} / {p.shade}
                 </>

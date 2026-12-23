@@ -1,27 +1,15 @@
 export const pieces = [
-  { name: "Studio Tee", shade: "Oxblood", color: "#862e24" },
-  { name: "Studio Tee", shade: "Bone", color: "#ede0c6" },
-  { name: "Studio Tee", shade: "Forest", color: "#334c40" },
-  { name: "Studio Tee", shade: "Ink", color: "#252833" },
-  { name: "Studio Tee", shade: "Clay", color: "#bf754c" },
-  { name: "Studio Tee", shade: "Slate", color: "#667885" },
-];
-
-// Shared silhouette for the extruded mesh and the accessible index.
-export const outline = [
-  [-15, 0],
-  [-36, 6],
-  [-57, 35],
-  [-36, 49],
-  [-30, 40],
-  [-32, 94],
-  [32, 94],
-  [30, 40],
-  [36, 49],
-  [57, 35],
-  [36, 6],
-  [15, 0],
-  [10, 7],
-  [0, 10],
-  [-10, 7],
-];
+  { name: "Studio Tee", style: "tee", shade: "Oxblood", color: "#862e24" },
+  { name: "Court Polo", style: "polo", shade: "Bone", color: "#ede0c6" },
+  { name: "Flight Jacket", style: "jacket", shade: "Forest", color: "#334c40" },
+  { name: "Studio Tee", style: "tee", shade: "Ink", color: "#252833" },
+  { name: "Court Polo", style: "polo", shade: "Clay", color: "#bf754c" },
+  { name: "Flight Jacket", style: "jacket", shade: "Slate", color: "#667885" },
+] as const;
+export type Style = (typeof pieces)[number]["style"];
+export const outline = {
+  tee: "M-15 0 L-36 6 -57 35 -36 49 -30 40 -32 94 Q0 98 32 94 L30 40 36 49 57 35 36 6 15 0 Q0 22 -15 0Z",
+  polo: "M-15 -4 L-36 6 -55 37 -36 46 -31 37 -31 96 H31 L31 37 36 46 55 37 36 6 15 -4 0 12Z",
+  jacket:
+    "M-14 -3 L-36 5 Q-47 9 -50 48 L-55 93 -40 96 -32 50 -32 91 Q0 95 32 91 L32 50 40 96 55 93 50 48 Q47 9 36 5 L14 -3 Q0 12 -14 -3Z",
+};
