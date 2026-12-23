@@ -1,0 +1,100 @@
+@import "tailwindcss";
+body {
+  background: #f4efe6;
+  color: #30271f;
+  font:
+    14px Arial,
+    sans-serif;
+}
+header,
+footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 2;
+  padding: clamp(16px, 3vw, 48px);
+}
+header {
+  top: 0;
+  background: linear-gradient(#f4efe6, transparent);
+}
+strong {
+  font: 28px Georgia;
+  letter-spacing: 0.13em;
+}
+button {
+  cursor: pointer;
+  min-height: 44px;
+}
+header button,
+footer button {
+  border: 1px solid #30271f66;
+  border-radius: 40px;
+  padding: 0 20px;
+  background: #fff8ed99;
+}
+button:hover {
+  background: #fffaf3;
+}
+small,
+header span,
+header button,
+.stage p {
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.stage {
+  position: fixed;
+  inset: 0;
+  touch-action: pinch-zoom;
+}
+.stage p {
+  position: absolute;
+  top: 45%;
+  width: 100%;
+  text-align: center;
+}
+footer {
+  bottom: 0;
+  text-align: center;
+  background: linear-gradient(transparent, #f4efe6 85%);
+  padding-top: 64px;
+  pointer-events: none;
+}
+footer button {
+  font-size: 24px;
+  pointer-events: auto;
+}
+h1 {
+  font: clamp(26px, 3vw, 46px) Georgia;
+  margin-top: 6px;
+}
+.catalog {
+  max-width: 1100px;
+  margin: auto;
+  padding: 130px 5vw 40px;
+}
+.catalog ul {
+  margin-top: 28px;
+}
+.catalog button {
+  width: 100%;
+  text-align: left;
+}
+svg {
+  background: #e6dccd;
+  margin-bottom: 12px;
+}
+@media (max-height: 500px) {
+  header,
+  footer {
+    padding: 8px 16px;
+  }
+  h1 {
+    font-size: 20px;
+  }
+}
