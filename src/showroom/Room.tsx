@@ -1,6 +1,7 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { ContactShadows } from "@react-three/drei";
-import { BackSide, Shape, Vector2, type Group } from "three";
+import { Architecture, Display } from "./Architecture";
+import { Shape, Vector2, type Group } from "three";
 import { gsap } from "gsap";
 import { useLayoutEffect, useRef } from "react";
 import { outline, pieces } from "./collection";
@@ -17,7 +18,7 @@ function Exhibits({ step }: { step: number }) {
   const camera = useThree((s) => s.camera);
 
   useLayoutEffect(() => {
-    camera.position.setZ(Math.max(0, 3.5 / aspect - 5));
+    camera.position.setZ(Math.min(4.5, Math.max(0, 3.05 / aspect - 5)));
     invalidate();
   }, [camera, aspect, invalidate]);
 
@@ -41,22 +42,7 @@ function Exhibits({ step }: { step: number }) {
       {pieces.map((piece, i) => (
         <group key={piece.shade} rotation-y={angle * i}>
           <group position={[0, 0, -5]}>
-            <mesh position={[0, 0, -0.7]}>
-              <boxGeometry args={[3.9, 5.3, 0.18]} />
-              <meshStandardMaterial color="#ddcfbb" />
-            </mesh>
-            <mesh position={[0, 0.48, -0.25]}>
-              <torusGeometry args={[1.48, 0.016, 8, 96]} />
-              <meshStandardMaterial color="#aa7942" metalness={0.6} />
-            </mesh>
-            <mesh position={[0, -0.35, -0.15]}>
-              <cylinderGeometry args={[0.025, 0.025, 3.15, 16]} />
-              <meshStandardMaterial color="#87613b" />
-            </mesh>
-            <mesh position={[0, -2, 0]}>
-              <cylinderGeometry args={[1.33, 1.33, 0.46, 64]} />
-              <meshStandardMaterial color="#936244" />
-            </mesh>
+            <Display />
             <mesh position={[0, 0.23, 0]}>
               <extrudeGeometry
                 args={[
@@ -95,7 +81,7 @@ export default function Room({
     <Canvas
       frameloop="demand"
       dpr={[1, 1.5]}
-      camera={{ position: [0, 0, 0], fov: 56 }}
+      camera={{ position: [0, 0, 0], fov: 63 }}
       onCreated={({ gl }) => {
         gl.domElement.addEventListener(
           "webglcontextlost",
@@ -113,21 +99,14 @@ export default function Room({
       <color attach="background" args={["#ede5d9"]} />
       <hemisphereLight intensity={1.8} color="#fff9ed" groundColor="#c9ae90" />
       <pointLight position={[-2, 3, -2.7]} intensity={32} color="#fff1df" />
-      <mesh>
-        <cylinderGeometry args={[6.4, 6.4, 10, 120, 1, true]} />
-        <meshStandardMaterial side={BackSide} color="#ae9279" />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={-2.24}>
-        <circleGeometry args={[8, 96]} />
-        <meshStandardMaterial color="#e7dace" />
-      </mesh>
+      <Architecture />
       <Exhibits step={step} />
       <ContactShadows
-        position={[0, -2.23, -5]}
-        scale={5}
+        position={[0, -2.24, 0]}
+        scale={14}
         far={1.4}
         blur={2}
-        opacity={0.55}
+        opacity={0.8}
         frames={1}
       />
     </Canvas>

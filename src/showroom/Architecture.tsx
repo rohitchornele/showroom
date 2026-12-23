@@ -1,0 +1,175 @@
+import { useMemo } from "react";
+import {
+  BackSide,
+  CanvasTexture,
+  RepeatWrapping,
+  SRGBColorSpace,
+  CatmullRomCurve3,
+  Vector3,
+} from "three";
+import { pieces } from "./collection";
+
+// Paint one repeating bay. Baking the cove lighting and fluting into the
+// plaster avoids a separate shadow map and point light for every display.
+function finish(wall: boolean) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 1024;
+  const ctx = c.getContext("2d")!;
+  const gradient = ctx.createLinearGradient(0, 0, 0, 1024);
+  gradient.addColorStop(0, wall ? "#aa9074" : "#cabdae");
+  gradient.addColorStop(0.08, wall ? "#f8ebd5" : "#cdc0b2");
+  gradient.addColorStop(0.8, wall ? "#c5b29a" : "#c8bbab");
+  gradient.addColorStop(1, wall ? "#75604b" : "#cabdae");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 1024, 1024);
+  if (wall) {
+    const wash = ctx.createRadialGradient(512, 190, 20, 512, 340, 460);
+    wash.addColorStop(0, "#fff9e8");
+    wash.addColorStop(1, "#fff8e000");
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, 1024, 1024);
+    for (const x of [0, 864]) {
+      ctx.shadowColor = "#26170aaa";
+      ctx.shadowBlur = 42;
+      ctx.fillStyle = "#2e1c13";
+      ctx.fillRect(x, 0, 160, 1024);
+      ctx.shadowBlur = 0;
+      for (let i = x; i < x + 160; i += 16) {
+        const slat = ctx.createLinearGradient(i, 0, i + 14, 0);
+        slat.addColorStop(0, "#a57852");
+        slat.addColorStop(0.25, "#805538");
+        slat.addColorStop(1, "#482915");
+        ctx.fillStyle = slat;
+        ctx.fillRect(i, 0, 14, 1024);
+      }
+    }
+  } else {
+    ctx.strokeStyle = "#887762";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(0, 0, 1024, 1024);
+  }
+  const data = ctx.getImageData(0, 0, 1024, 1024);
+  let seed = 19;
+  for (let i = 0; i < data.data.length; i += 4) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const grain = (seed / 4294967296 - 0.5) * (wall ? 10 : 21);
+    for (let k = 0; k < 3; k++) data.data[i + k] += grain;
+  }
+  ctx.putImageData(data, 0, 0);
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.repeat.set(wall ? pieces.length : 9, wall ? 1 : 9);
+  if (wall) map.offset.x = 0.5;
+  map.anisotropy = 4;
+  return map;
+}
+
+export function Architecture() {
+  const wall = useMemo(() => finish(true), []);
+  const floor = useMemo(() => finish(false), []);
+  return (
+    <>
+      <mesh>
+        <cylinderGeometry args={[6.25, 6.25, 4.5, 192, 1, true]} />
+        <meshBasicMaterial map={wall} side={BackSide} />
+      </mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={-2.25}>
+        <planeGeometry args={[14, 14]} />
+        <meshStandardMaterial map={floor} roughness={0.48} />
+      </mesh>
+      <mesh rotation-x={Math.PI / 2} position-y={2.25}>
+        <circleGeometry args={[6.26, 128]} />
+        <meshStandardMaterial color="#ccbaa3" />
+      </mesh>
+      {[-2.19, 2.16].map((y) => (
+        <group key={y} position-y={y}>
+          <mesh>
+            <cylinderGeometry args={[6.16, 6.16, 0.13, 192, 1, true]} />
+            <meshBasicMaterial color="#483423" side={BackSide} />
+          </mesh>
+          <mesh rotation-x={Math.PI / 2}>
+            <torusGeometry args={[6.14, 0.024, 8, 192]} />
+            <meshBasicMaterial color="#fff2bf" />
+          </mesh>
+        </group>
+      ))}
+      {[3.9, 5.35].map((r) => (
+        <mesh key={r} rotation-x={Math.PI / 2} position-y={2.24}>
+          <torusGeometry args={[r, 0.038, 8, 160]} />
+          <meshBasicMaterial color="#fff9df" />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+const rail = new CatmullRomCurve3(
+  [
+    [-1.48, -1.95],
+    [-1.48, 0.84],
+    [-1.42, 1.2],
+    [-1.18, 1.46],
+    [-0.85, 1.53],
+    [0.85, 1.53],
+    [1.18, 1.46],
+    [1.42, 1.2],
+    [1.48, 0.84],
+    [1.48, -1.95],
+  ].map(([x, y]) => new Vector3(x, y, 0)),
+);
+const hook = new CatmullRomCurve3(
+  [
+    [-0.12, 1.51],
+    [-0.08, 1.61],
+    [0.07, 1.61],
+    [0.12, 1.51],
+    [0, 1.33],
+    [0, 1.08],
+  ].map(([x, y]) => new Vector3(x, y, 0)),
+);
+export function Display() {
+  return (
+    <>
+      <mesh position-y={-2.1}>
+        <cylinderGeometry args={[1.76, 1.76, 0.3, 96]} />
+        <meshStandardMaterial color="#bda58b" />
+      </mesh>
+      <mesh position-y={-2.19}>
+        <cylinderGeometry args={[1.77, 1.77, 0.08, 96]} />
+        <meshStandardMaterial color="#503325" />
+      </mesh>
+      <mesh position-y={-2.13} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[1.765, 0.012, 6, 96]} />
+        <meshBasicMaterial color="#ffe9ab" />
+      </mesh>
+      <mesh>
+        <tubeGeometry args={[rail, 80, 0.031, 10, false]} />
+        <meshStandardMaterial color="#97662f" metalness={0.38} />
+      </mesh>
+      <mesh>
+        <tubeGeometry args={[hook, 32, 0.016, 8, false]} />
+        <meshStandardMaterial color="#593615" />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <mesh
+            position={[side * 0.29, 1.035, -0.06]}
+            rotation-z={-side * 0.32}
+          >
+            <boxGeometry args={[0.65, 0.09, 0.07]} />
+            <meshStandardMaterial color="#654028" />
+          </mesh>
+          <mesh position={[side * 1.05, 2.21, 0.48]}>
+            <cylinderGeometry args={[0.14, 0.14, 0.08, 32]} />
+            <meshBasicMaterial color="#352820" />
+          </mesh>
+          <mesh position={[side * 1.05, 2.16, 0.48]}>
+            <cylinderGeometry args={[0.096, 0.096, 0.025, 32]} />
+            <meshBasicMaterial color="#fff8db" />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
