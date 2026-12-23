@@ -1,9 +1,9 @@
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { cotton } from "./textiles";
 import { Architecture, Display } from "./Architecture";
 import { Shape, Vector2, type Group } from "three";
 import { gsap } from "gsap";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { outline, pieces } from "./collection";
 
 const shape = new Shape(
@@ -11,32 +11,112 @@ const shape = new Shape(
 );
 const angle = (2 * Math.PI) / pieces.length;
 
-function Exhibits({ step }: { step: number }) {
+import { bindNavigation, useGallery } from "./navigation";
+type Props = {
+  stage: RefObject<HTMLDivElement | null>;
+  intro: boolean;
+  onCreated: () => void;
+  onReady: () => void;
+  onError: () => void;
+};
+const ease = gsap.parseEase("power3.out");
+function Exhibits({
+  stage,
+  intro,
+  onReady,
+}: Pick<Props, "stage" | "intro" | "onReady">) {
   const fabric = useMemo(() => cotton(), []);
   const ring = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
-  const aspect = useThree((s) => s.size.width / s.size.height);
-  const camera = useThree((s) => s.camera);
+  const motion = useRef({
+    position: 0,
+    velocity: 0,
+    x: 0,
+    y: 0,
+    hover: { x: 0, y: 0 },
+    time: 0,
+    reduced: false,
+    started: false,
+    frame: 0,
+  });
 
   useLayoutEffect(() => {
-    camera.position.setZ(Math.min(4.5, Math.max(0, 3.05 / aspect - 5)));
-    invalidate();
-  }, [camera, aspect, invalidate]);
-
-  useLayoutEffect(() => {
-    if (!ring.current) return;
-    const tween = gsap.to(ring.current.rotation, {
-      y: -angle * step,
-      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? 0
-        : 0.85,
-      ease: "power3.inOut",
-      onUpdate: () => invalidate(),
+    const m = motion.current;
+    m.position = useGallery.getState().target;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function preferences() {
+      m.reduced = query.matches;
+      invalidate();
+    }
+    preferences();
+    query.addEventListener("change", preferences);
+    const unsubscribe = useGallery.subscribe((s, old) => {
+      if (s.target !== old.target) invalidate();
     });
+    const unbind =
+      stage.current && bindNavigation(stage.current, m.hover, invalidate);
     return () => {
-      tween.kill();
+      query.removeEventListener("change", preferences);
+      unsubscribe();
+      unbind?.();
+      cancelAnimationFrame(m.frame);
+      m.started = false;
     };
-  }, [step, invalidate]);
+  }, [invalidate, stage]);
+
+  useFrame(({ camera, size }, delta) => {
+    if (!ring.current) return;
+    const m = motion.current;
+    const dt = Math.min(delta, 0.075);
+    const { target: requested, active } = useGallery.getState();
+    const target = m.reduced ? Math.round(requested) : requested;
+    if (!m.started) {
+      m.started = true;
+      m.time = intro && !m.reduced ? 0 : 1;
+      m.frame = requestAnimationFrame(() => onReady());
+    }
+    if (m.reduced || target !== m.position) m.time = 1;
+    // Exact critically damped spring. Preserve velocity when the wheel
+    // changes direction or several arrow presses arrive in one frame.
+    const distance = m.position - target;
+    const omega = 13;
+    const decay = Math.exp(-omega * dt);
+    const impulse = (m.velocity + omega * distance) * dt;
+    m.position = target + (distance + impulse) * decay;
+    m.velocity = (m.velocity - omega * impulse) * decay;
+    if (
+      m.reduced ||
+      (Math.abs(target - m.position) < 0.0002 && Math.abs(m.velocity) < 0.002)
+    ) {
+      m.position = target;
+      m.velocity = 0;
+    }
+    if (Math.round(m.position) !== active)
+      useGallery.setState({ active: Math.round(m.position) });
+    const x = m.reduced ? 0 : m.hover.x * 0.19;
+    const y = m.reduced ? 0 : m.hover.y * 0.1;
+    const blend = m.reduced ? 1 : 1 - Math.exp(-7 * dt);
+    m.x += (x - m.x) * blend;
+    m.y += (y - m.y) * blend;
+    const entrance = 1 - ease(m.time);
+    const z = Math.min(4.5, Math.max(0, (3.05 * size.height) / size.width - 5));
+    camera.position.set(
+      m.x,
+      m.y + entrance * 0.44,
+      Math.min(4.7, z + entrance * 1.65),
+    );
+    camera.lookAt(0, 0, -3.2);
+    ring.current.rotation.y = -angle * m.position + entrance * 0.38;
+    if (
+      m.time < 1 ||
+      m.position !== target ||
+      m.velocity !== 0 ||
+      Math.abs(x - m.x) + Math.abs(y - m.y) > 0.0002
+    ) {
+      m.time = Math.min(1, m.time + dt / 1.65);
+      invalidate();
+    }
+  });
 
   return (
     <group ref={ring}>
@@ -77,14 +157,12 @@ function Exhibits({ step }: { step: number }) {
 }
 
 export default function Room({
-  step,
+  stage,
+  intro,
+  onCreated,
   onReady,
   onError,
-}: {
-  step: number;
-  onReady: () => void;
-  onError: () => void;
-}) {
+}: Props) {
   return (
     <Canvas
       frameloop="demand"
@@ -101,7 +179,7 @@ export default function Room({
             once: true,
           },
         );
-        onReady();
+        onCreated();
       }}
     >
       <color attach="background" args={["#ede5d9"]} />
@@ -112,7 +190,7 @@ export default function Room({
         color="#fff1dd"
       />
       <pointLight position={[1.75, 1.7, -4.1]} intensity={10} color="#fff4df" />
-      <Exhibits step={step} />
+      <Exhibits stage={stage} intro={intro} onReady={onReady} />
     </Canvas>
   );
 }

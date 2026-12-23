@@ -98,3 +98,23 @@ svg {
     font-size: 20px;
   }
 }
+.opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  background: #f4efe6;
+}
+.opening progress {
+  width: 200px;
+  height: 4px;
+  accent-color: #684b33;
+}
+.stage {
+  cursor: grab;
+}
+.stage:active {
+  cursor: grabbing;
+}

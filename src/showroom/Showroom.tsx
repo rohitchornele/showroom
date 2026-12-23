@@ -2,17 +2,10 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
-import { create } from "zustand";
+import { useGallery } from "./navigation";
 import { pieces, outline } from "./collection";
 
 const Room = dynamic(() => import("./Room"), { ssr: false });
-const useGallery = create<{ step: number; move: (by: number) => void }>(
-  (set) => ({
-    step: 0,
-    move: (by) => set((s) => ({ step: s.step + by })),
-  }),
-);
-
 class SceneBoundary extends Component<{
   children: ReactNode;
   onError: () => void;
@@ -30,13 +23,14 @@ class SceneBoundary extends Component<{
 }
 
 export default function Showroom() {
-  const { step, move } = useGallery();
+  const step = useGallery((s) => s.active);
+  const move = useGallery((s) => s.move);
   const [mode, setMode] = useState<
     "checking" | "room" | "index" | "unsupported"
   >("checking");
-  const [ready, setReady] = useState(false);
-  const wheelTime = useRef(-Infinity);
-  const startX = useRef<number | null>(null);
+  const [phase, setPhase] = useState(0);
+  const [entered, setEntered] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
   const count = pieces.length;
   const index = ((step % count) + count) % count;
   const piece = pieces[index];
@@ -48,6 +42,7 @@ export default function Showroom() {
       try {
         const gl = document.createElement("canvas").getContext("webgl2");
         gl?.getExtension("WEBGL_lose_context")?.loseContext();
+        setPhase(1);
         setMode(gl ? "room" : "unsupported");
       } catch {
         setMode("unsupported");
@@ -57,7 +52,7 @@ export default function Showroom() {
   }, []);
 
   useEffect(() => {
-    if (mode !== "room") return;
+    if (mode !== "room" || phase !== 3) return;
     function key(e: KeyboardEvent) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       if (e.key === "ArrowRight") move(1);
@@ -65,7 +60,7 @@ export default function Showroom() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [mode, move]);
+  }, [mode, move, phase]);
 
   return (
     <main>
@@ -75,7 +70,8 @@ export default function Showroom() {
         {mode !== "unsupported" && (
           <button
             onClick={() => {
-              setReady(false);
+              setPhase(1);
+              useGallery.setState({ target: step });
               setMode(browsing ? "room" : "index");
             }}
           >
@@ -106,7 +102,7 @@ export default function Showroom() {
                   ) : (
                     <button
                       onClick={() => {
-                        move(i - index);
+                        useGallery.setState({ target: i, active: i });
                         setMode("room");
                       }}
                     >
@@ -120,59 +116,53 @@ export default function Showroom() {
         </section>
       ) : (
         <>
-          <div
-            className="stage"
-            onWheel={(e) => {
-              if (
-                e.ctrlKey ||
-                !e.deltaY ||
-                performance.now() - wheelTime.current < 550
-              )
-                return;
-              wheelTime.current = performance.now();
-              move(Math.sign(e.deltaY));
-            }}
-            onPointerDown={(e) => {
-              startX.current = e.clientX;
-              e.currentTarget.setPointerCapture(e.pointerId);
-            }}
-            onPointerCancel={() => {
-              startX.current = null;
-            }}
-            onPointerUp={(e) => {
-              if (
-                startX.current !== null &&
-                Math.abs(startX.current - e.clientX) > 45
-              )
-                move(Math.sign(startX.current - e.clientX));
-              startX.current = null;
-            }}
-          >
+          <div className="stage" ref={stage}>
             {mode === "room" && (
               <SceneBoundary onError={fail}>
                 <Room
-                  step={step}
-                  onReady={() => setReady(true)}
+                  stage={stage}
+                  intro={!entered}
+                  onCreated={() => setPhase(2)}
+                  onReady={() => {
+                    setEntered(true);
+                    setPhase(3);
+                  }}
                   onError={fail}
                 />
               </SceneBoundary>
             )}
-            {!ready && <p role="status">Opening showroom…</p>}
+            {phase < 3 && (
+              <div className="opening" role="status">
+                <strong>VORÉN</strong>
+                <progress aria-label="Showroom loading" max={3} value={phase} />
+                <small>
+                  {
+                    [
+                      "Checking display",
+                      "Loading showroom",
+                      "Preparing lighting",
+                    ][phase]
+                  }
+                </small>
+              </div>
+            )}
           </div>
-          <footer>
-            <button aria-label="Previous piece" onClick={() => move(-1)}>
-              ←
-            </button>
-            <div aria-live="polite">
-              <small>
-                0{index + 1} / 0{count} &nbsp; · &nbsp; {piece.shade}
-              </small>
-              <h1>{piece.name}</h1>
-            </div>
-            <button aria-label="Next piece" onClick={() => move(1)}>
-              →
-            </button>
-          </footer>
+          {phase === 3 && (
+            <footer>
+              <button aria-label="Previous piece" onClick={() => move(-1)}>
+                ←
+              </button>
+              <div aria-live="polite">
+                <small>
+                  0{index + 1} / 0{count} &nbsp; · &nbsp; {piece.shade}
+                </small>
+                <h1>{piece.name}</h1>
+              </div>
+              <button aria-label="Next piece" onClick={() => move(1)}>
+                →
+              </button>
+            </footer>
+          )}
         </>
       )}
     </main>
