@@ -33,3 +33,9 @@ For a smoke test, check wraparound in both directions, keyboard and swipe input,
 ## Product inspection
 
 Click a garment or use Inspect piece. Drag horizontally or use the rotate buttons to see the back. Choose a colour and size, then add to bag. Escape closes either panel. The bag groups matching colours and sizes, supports quantity changes and persists under the local storage key `voren.bag.v1`. Clear the bag by removing each line. With WebGL disabled, select an index card for the flat preview and the same bag controls.
+
+## Collections
+
+Essentials and After Hours each have six colourways and one connecting doorway. From the first display, move left to find the door. Click it, press Enter room or use the room shortcut in the header. The shortcut switches collections directly in the index and fallback views. The bag is shared across rooms.
+
+Only the active room mounts its exhibits. The evening light installation loads on demand. Reduced motion skips the entrance and door animation.

@@ -9,7 +9,7 @@ import {
 } from "three";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
-import { pieces, outline } from "./collection";
+import { bayCount, outline } from "./collection";
 
 // Paint one repeating bay. Baking the cove lighting and fluting into the
 // plaster avoids a separate shadow map and point light for every display.
@@ -75,13 +75,13 @@ function finish(wall: boolean) {
   const map = new CanvasTexture(c);
   map.colorSpace = SRGBColorSpace;
   map.wrapS = map.wrapT = RepeatWrapping;
-  map.repeat.set(wall ? pieces.length : 9, wall ? 1 : 9);
-  if (wall) map.offset.x = 0.5;
+  map.repeat.set(wall ? bayCount : 9, wall ? 1 : 9);
+  if (wall) map.offset.x = bayCount % 2 ? 0 : 0.5;
   map.anisotropy = 4;
   return map;
 }
 
-export function Architecture() {
+export function Architecture({ night }: { night: boolean }) {
   const reflections = useThree(
     (s) => s.size.width >= 800 && s.gl.extensions.has("EXT_color_buffer_float"),
   );
@@ -91,13 +91,18 @@ export function Architecture() {
     <>
       <mesh>
         <cylinderGeometry args={[6.25, 6.25, 4.5, 192, 1, true]} />
-        <meshBasicMaterial map={wall} side={BackSide} />
+        <meshBasicMaterial
+          map={wall}
+          color={night ? "#596980" : "white"}
+          side={BackSide}
+        />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={-2.25}>
         <planeGeometry args={[14, 14]} />
         {reflections ? (
           <MeshReflectorMaterial
             map={floor}
+            color={night ? "#63708a" : "white"}
             resolution={256}
             blur={[64, 32]}
             mixBlur={1}
@@ -106,12 +111,16 @@ export function Architecture() {
             roughness={0.58}
           />
         ) : (
-          <meshStandardMaterial map={floor} roughness={0.58} />
+          <meshStandardMaterial
+            map={floor}
+            color={night ? "#63708a" : "white"}
+            roughness={0.58}
+          />
         )}
       </mesh>
       <mesh rotation-x={Math.PI / 2} position-y={2.25}>
         <circleGeometry args={[6.26, 128]} />
-        <meshStandardMaterial color="#ccbaa3" />
+        <meshStandardMaterial color={night ? "#28304b" : "#ccbaa3"} />
       </mesh>
       {[-2.19, 2.16].map((y) => (
         <group key={y} position-y={y}>
@@ -121,7 +130,7 @@ export function Architecture() {
           </mesh>
           <mesh rotation-x={Math.PI / 2}>
             <torusGeometry args={[6.14, 0.024, 8, 192]} />
-            <meshBasicMaterial color="#fff2bf" />
+            <meshBasicMaterial color={night ? "#ace5ff" : "#fff2bf"} />
           </mesh>
         </group>
       ))}

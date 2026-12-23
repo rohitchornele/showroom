@@ -287,3 +287,41 @@ body:has(dialog[open]) {
     bottom: 4px;
   }
 }
+.room-short {
+  display: none;
+}
+.travelling {
+  position: fixed;
+  bottom: 6vh;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 32px;
+  background: #231e18ed;
+  color: #fff7e6;
+  padding: 14px 22px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .room-name,
+  header > span {
+    display: none;
+  }
+  .room-short {
+    display: inline;
+  }
+}
+@media (max-width: 415px) {
+  header {
+    padding: 12px 8px;
+  }
+  header strong {
+    font-size: 17px;
+  }
+  header button {
+    padding: 0 7px;
+    font-size: 9px;
+  }
+  nav {
+    gap: 3px;
+  }
+}

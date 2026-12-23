@@ -4,13 +4,26 @@ import { pattern } from "./textiles";
 import { Architecture, Display } from "./Architecture";
 import { type Group } from "three";
 import { gsap } from "gsap";
-import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
-import { pieces } from "./collection";
+import {
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type RefObject,
+} from "react";
+import { Door } from "./Door";
+import { pieces, rooms, bayCount } from "./collection";
 
-const angle = (2 * Math.PI) / pieces.length;
+const AfterHours = lazy(() => import("./AfterHours"));
+const angle = (2 * Math.PI) / bayCount;
 
 import { bindNavigation, useGallery } from "./navigation";
 type Inspection = {
+  room: number;
+  travel: boolean;
+  enter: () => void;
+  arrive: () => void;
   selected: number | null;
   variant: number;
   rotation: number;
@@ -26,6 +39,10 @@ type Props = Inspection & {
 const ease = gsap.parseEase("power3.out");
 function Exhibits({
   stage,
+  room,
+  travel,
+  enter,
+  arrive,
   selected,
   variant,
   rotation,
@@ -41,11 +58,13 @@ function Exhibits({
     }),
     [],
   );
+  const panels = useRef<Group>(null);
   const ring = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const motion = useRef({
     position: 0,
     zoom: 0,
+    transit: 0,
     velocity: 0,
     x: 0,
     y: 0,
@@ -82,7 +101,7 @@ function Exhibits({
 
   useLayoutEffect(() => {
     invalidate();
-  }, [invalidate, selected]);
+  }, [invalidate, selected, travel]);
 
   useFrame(({ camera, size }, delta) => {
     if (!ring.current) return;
@@ -143,6 +162,21 @@ function Exhibits({
     camera.position.y +=
       (0.16 - (portrait ? halfHeight * 0.5 : 0) - camera.position.y) * m.zoom;
     camera.position.z += (distanceToPiece - 5 - camera.position.z) * m.zoom;
+    // Centre the portal before opening its two leaves and moving forward.
+    if (travel && m.transit < 1 && Math.abs(m.position - target) < 0.008) {
+      m.transit = m.reduced ? 1 : Math.min(1, m.transit + dt / 1.06);
+      const progress = m.transit;
+      panels.current?.children.forEach((leaf, i) => {
+        leaf.position.x =
+          (i === 0 ? -1 : 1) *
+          (0.717 + 1.46 * ease(Math.min(1, progress * 1.6)));
+      });
+      camera.position.z += (-5.28 - camera.position.z) * progress ** 2;
+      if (progress === 1) {
+        m.transit = 2;
+        requestAnimationFrame(arrive);
+      } else invalidate();
+    }
     camera.updateMatrixWorld();
     ring.current.rotation.y = -angle * m.position + entrance * 0.38;
     if (
@@ -159,48 +193,63 @@ function Exhibits({
 
   return (
     <group ref={ring}>
-      <Architecture />
-      {pieces.map((piece, i) => (
-        <group key={piece.shade} rotation-y={angle * i}>
-          <group position={[0, 0, -5]}>
-            <Display rotation={selected === i ? rotation : 0} />
-            <group
-              rotation-y={selected === i ? rotation : 0}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                if (stage.current) stage.current.style.cursor = "pointer";
-                e.eventObject.scale.setScalar(1.025);
-                invalidate();
-              }}
-              onPointerOut={(e) => {
-                if (stage.current) stage.current.style.cursor = "";
-                e.eventObject.scale.setScalar(1);
-                invalidate();
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (e.delta < 6) {
-                  e.eventObject.scale.setScalar(1);
+      <Architecture night={room === 1} />
+      {room === 1 && (
+        <Suspense fallback={null}>
+          <AfterHours />
+        </Suspense>
+      )}
+      <group rotation-y={-angle}>
+        <Door panels={panels} destination={1 - room} enter={enter} />
+      </group>
+      {rooms[room].items.map((i, bay) => {
+        const piece = pieces[i];
+        return (
+          <group key={piece.shade} rotation-y={angle * bay}>
+            <group position={[0, 0, -5]}>
+              <Display rotation={selected === i ? rotation : 0} />
+              <group
+                rotation-y={selected === i ? rotation : 0}
+                onPointerOver={(e) => {
+                  e.stopPropagation();
+                  if (stage.current) stage.current.style.cursor = "pointer";
+                  e.eventObject.scale.setScalar(1.025);
+                  invalidate();
+                }}
+                onPointerOut={(e) => {
                   if (stage.current) stage.current.style.cursor = "";
-                  inspect(i);
-                }
-              }}
-            >
-              <Garment
-                style={piece.style}
-                color={selected === i ? pieces[variant].color : piece.color}
-                cut={patterns[piece.style]}
-              />
+                  e.eventObject.scale.setScalar(1);
+                  invalidate();
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.delta < 6) {
+                    e.eventObject.scale.setScalar(1);
+                    if (stage.current) stage.current.style.cursor = "";
+                    inspect(i);
+                  }
+                }}
+              >
+                <Garment
+                  style={piece.style}
+                  color={selected === i ? pieces[variant].color : piece.color}
+                  cut={patterns[piece.style]}
+                />
+              </group>
             </group>
           </group>
-        </group>
-      ))}
+        );
+      })}
     </group>
   );
 }
 
 export default function Room({
   stage,
+  room,
+  travel,
+  enter,
+  arrive,
   selected,
   variant,
   rotation,
@@ -234,10 +283,15 @@ export default function Room({
       <pointLight
         position={[-1.8, 2.1, -2.85]}
         intensity={31}
-        color="#fff1dd"
+        color={room === 1 ? "#cbe4ff" : "#fff1dd"}
       />
       <pointLight position={[1.75, 1.7, -4.1]} intensity={10} color="#fff4df" />
       <Exhibits
+        key={room}
+        room={room}
+        travel={travel}
+        enter={enter}
+        arrive={arrive}
         selected={selected}
         variant={variant}
         rotation={rotation}

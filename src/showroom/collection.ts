@@ -5,7 +5,28 @@ export const pieces = [
   { name: "Studio Tee", style: "tee", shade: "Ink", color: "#252833" },
   { name: "Court Polo", style: "polo", shade: "Clay", color: "#bf754c" },
   { name: "Flight Jacket", style: "jacket", shade: "Slate", color: "#667885" },
+  {
+    name: "Flight Jacket",
+    style: "jacket",
+    shade: "Midnight",
+    color: "#223154",
+  },
+  { name: "Court Polo", style: "polo", shade: "Pearl", color: "#ddd9d9" },
+  { name: "Studio Tee", style: "tee", shade: "Amethyst", color: "#704568" },
+  { name: "Flight Jacket", style: "jacket", shade: "Copper", color: "#b55d36" },
+  { name: "Court Polo", style: "polo", shade: "Petrol", color: "#185661" },
+  { name: "Studio Tee", style: "tee", shade: "Mist", color: "#9dacc5" },
 ] as const;
+
+// Keep catalogue indices stable across the scene, product panel and bag.
+export const rooms = [
+  { name: "Essentials", items: [0, 1, 2, 3, 4, 5] },
+  { name: "After Hours", items: [6, 7, 8, 9, 10, 11] },
+];
+export const roomOf = (i: number) =>
+  rooms.findIndex((room) => room.items.includes(i));
+export const bayCount = rooms[0].items.length + 1;
+
 export type Style = (typeof pieces)[number]["style"];
 export const outline = {
   tee: "M-15 0 L-36 6 -57 35 -36 49 -30 40 -32 94 Q0 98 32 94 L30 40 36 49 57 35 36 6 15 0 Q0 22 -15 0Z",

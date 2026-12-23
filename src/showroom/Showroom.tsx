@@ -4,7 +4,7 @@ import { BagPanel, Product, useBag } from "./Shop";
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { useGallery } from "./navigation";
-import { pieces, outline } from "./collection";
+import { pieces, outline, rooms, bayCount } from "./collection";
 
 const Room = dynamic(() => import("./Room"), { ssr: false });
 class SceneBoundary extends Component<{
@@ -32,25 +32,54 @@ export default function Showroom() {
   const [phase, setPhase] = useState(0);
   const [entered, setEntered] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
-  const count = pieces.length;
+  const [room, setRoom] = useState(0);
+  const [travel, setTravel] = useState(false);
+  const collection = rooms[room];
+  const count = bayCount;
   const index = ((step % count) + count) % count;
-  const piece = pieces[index];
+  const item = collection.items[index];
+  const piece = pieces[item];
   const browsing = mode === "index" || mode === "unsupported";
   const bag = useBag();
   const [bagOpen, showBag] = useState(false);
   const [selected, select] = useState<number | null>(null);
   const [variant, choose] = useState(0);
   const [rotation, rotate] = useState(0);
+  function arrive() {
+    useGallery.setState({ active: 0, target: 0 });
+    setRoom(1 - room);
+    setTravel(false);
+    if (!browsing) {
+      setPhase(2);
+      setEntered(false);
+    }
+  }
+  function enter() {
+    if (travel) return;
+    if (browsing) {
+      arrive();
+      return;
+    }
+    const door = count - 1;
+    useGallery.setState({
+      target: door + Math.round((step - door) / count) * count,
+    });
+    setTravel(true);
+  }
   function inspect(i: number) {
+    const bay = collection.items.indexOf(i);
     if (!browsing)
       useGallery.setState({
-        target: i + Math.round((step - i) / count) * count,
+        target: bay + Math.round((step - bay) / count) * count,
       });
     select(i);
     choose(i);
     rotate(0);
   }
-  const fail = () => setMode("unsupported");
+  const fail = () => {
+    setTravel(false);
+    setMode("unsupported");
+  };
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -67,7 +96,14 @@ export default function Showroom() {
   }, []);
 
   useEffect(() => {
-    if (selected !== null || bagOpen || mode !== "room" || phase !== 3) return;
+    if (
+      travel ||
+      selected !== null ||
+      bagOpen ||
+      mode !== "room" ||
+      phase !== 3
+    )
+      return;
     function key(e: KeyboardEvent) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       if (e.key === "ArrowRight") move(1);
@@ -75,14 +111,24 @@ export default function Showroom() {
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [mode, move, phase, selected, bagOpen]);
+  }, [mode, move, phase, selected, bagOpen, travel]);
 
   return (
     <main>
-      <header hidden={selected !== null}>
+      <header hidden={selected !== null || travel}>
         <strong>VORÉN</strong>
-        <span className="hidden sm:block">Collection 01 / Essentials</span>
+        <span className="hidden sm:block">
+          Room 0{room + 1} / {collection.name}
+        </span>
         <nav>
+          <button
+            disabled={!browsing && phase !== 3}
+            onClick={enter}
+            aria-label={"Go to " + rooms[1 - room].name}
+          >
+            <span className="room-name">{rooms[1 - room].name} </span>→
+            <span className="room-short"> 0{2 - room}</span>
+          </button>
           <button onClick={() => showBag(true)}>Bag ({bag.count})</button>
           {mode !== "unsupported" && (
             <button
@@ -99,12 +145,13 @@ export default function Showroom() {
       </header>
       {browsing ? (
         <section className="catalog">
-          <h1>Collection 01</h1>
+          <h1>{collection.name}</h1>
           {mode === "unsupported" && (
             <p role="status">3D unavailable. Browse the collection below.</p>
           )}
           <ul className="grid grid-cols-2 md:grid-cols-3 gap-5">
-            {pieces.map((p, i) => {
+            {collection.items.map((i, bay) => {
+              const p = pieces[i];
               const card = (
                 <>
                   <svg viewBox="-90 -25 180 145" aria-hidden="true">
@@ -134,7 +181,7 @@ export default function Showroom() {
                   ) : (
                     <button
                       onClick={() => {
-                        useGallery.setState({ target: i, active: i });
+                        useGallery.setState({ target: bay, active: bay });
                         setMode("room");
                       }}
                     >
@@ -148,10 +195,14 @@ export default function Showroom() {
         </section>
       ) : (
         <>
-          <div className="stage" ref={stage}>
+          <div className="stage" inert={travel} ref={stage}>
             {mode === "room" && (
               <SceneBoundary onError={fail}>
                 <Room
+                  room={room}
+                  enter={enter}
+                  arrive={arrive}
+                  travel={travel}
                   stage={stage}
                   selected={selected}
                   variant={variant}
@@ -183,19 +234,37 @@ export default function Showroom() {
               </div>
             )}
           </div>
-          {phase === 3 && selected === null && (
+          {travel && (
+            <div role="status" className="travelling">
+              Entering {rooms[1 - room].name}
+            </div>
+          )}
+          {phase === 3 && selected === null && !travel && (
             <footer>
               <button aria-label="Previous piece" onClick={() => move(-1)}>
                 ←
               </button>
               <div aria-live="polite">
-                <small>
-                  0{index + 1} / 0{count} &nbsp; · &nbsp; {piece.shade}
-                </small>
-                <h1>{piece.name}</h1>
-                <button className="inspect" onClick={() => inspect(index)}>
-                  Inspect piece
-                </button>
+                {piece ? (
+                  <>
+                    <small>
+                      0{index + 1} / 0{collection.items.length} &nbsp; · &nbsp;{" "}
+                      {piece.shade}
+                    </small>
+                    <h1>{piece.name}</h1>
+                    <button className="inspect" onClick={() => inspect(item)}>
+                      Inspect piece
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <small>Room 0{2 - room}</small>
+                    <h1>{rooms[1 - room].name}</h1>
+                    <button className="inspect" onClick={enter}>
+                      Enter room
+                    </button>
+                  </>
+                )}
               </div>
               <button aria-label="Next piece" onClick={() => move(1)}>
                 →

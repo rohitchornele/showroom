@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { outline, pieces } from "./collection";
+import { outline, pieces, roomOf, rooms } from "./collection";
 
 const details = {
   tee: [
@@ -228,7 +228,7 @@ export function Product({
         <button className="dismiss" onClick={close} aria-label="Close product">
           ×
         </button>
-        <small>Collection 01</small>
+        <small>{rooms[roomOf(variant)].name}</small>
         <h2 id="sheetTitle">{piece.name}</h2>
         <b>{money(price(variant))}</b>
         <p>{details[piece.style][1]}</p>
@@ -236,6 +236,7 @@ export function Product({
           <legend>Colour · {piece.shade}</legend>
           {pieces.map(
             (p, i) =>
+              roomOf(i) === roomOf(variant) &&
               p.style === piece.style && (
                 <button
                   key={p.shade}
